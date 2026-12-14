@@ -1,0 +1,162 @@
+name: Fork Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (for example v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            artifact: BespokeSynth-Linux-x86_64
+          - name: windows-x86_64
+            os: windows-2022
+            artifact: BespokeSynth-Windows-x86_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2-dev \
+            libcurl4-openssl-dev \
+            libfreetype6-dev \
+            libgl1-mesa-dev \
+            libgtk-3-dev \
+            libjack-dev \
+            libusb-1.0-0-dev \
+            libwebkit2gtk-4.0-dev \
+            libx11-dev \
+            libxcomposite-dev \
+            libxcursor-dev \
+            libxext-dev \
+            libxinerama-dev \
+            libxrandr-dev \
+            libxrender-dev \
+            libxcb-cursor-dev \
+            libxcb-keysyms1-dev \
+            libxcb-util-dev \
+            libxcb-xinerama0 \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            ninja-build \
+            patchelf \
+            python3-dev
+
+      - name: Set up Python
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBESPOKE_PORTABLE=True
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S . -B build -A x64 -DBESPOKE_PORTABLE=True
+
+      - name: Build
+        run: cmake --build build --config Release --target BespokeSynth --parallel 4
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/Source/BespokeSynth_artefacts/Release/BespokeSynth --version
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          safe_tag="${RELEASE_TAG//\//-}"
+          mkdir -p dist/BespokeSynth/dynamic_modules
+          cp -a build/Source/BespokeSynth_artefacts/Release/. dist/BespokeSynth/
+          cp Source/CustomModuleAPI.h Source/test_custom_dsp.cpp dist/BespokeSynth/dynamic_modules/
+          cp -a Source/custom_dsp dist/BespokeSynth/dynamic_modules/
+          tar -C dist -czf "dist/BespokeSynth-${safe_tag}-linux-x86_64.tar.gz" BespokeSynth
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $safeTag = $env:RELEASE_TAG -replace '[\\/:*?"<>|]', '-'
+          New-Item -ItemType Directory -Force -Path dist/BespokeSynth/dynamic_modules | Out-Null
+          Copy-Item -Recurse -Force build/Source/BespokeSynth_artefacts/Release/* dist/BespokeSynth/
+          Copy-Item Source/CustomModuleAPI.h, Source/test_custom_dsp.cpp dist/BespokeSynth/dynamic_modules/
+          Copy-Item -Recurse -Force Source/custom_dsp dist/BespokeSynth/dynamic_modules/
+          Compress-Archive -Path dist/BespokeSynth -DestinationPath "dist/BespokeSynth-$safeTag-windows-x86_64.zip"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh dist
+
+      - name: Create or update release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: BespokeSynth Fork ${{ env.RELEASE_TAG }}
+          body: |
+            Автоматическая сборка форка BespokeSynth с DynamicModule.
+
+            - Linux x86_64
+            - Windows x86_64
+            - `dynamic_modules/` содержит `CustomModuleAPI.h`, пример и 7 DSP-модулей в `custom_dsp/`
+
+            Автоматическая сборка форка BespokeSynth with DynamicModule.
+
+            - Linux x86_64
+            - Windows x86_64
+            - `dynamic_modules/` contains `CustomModuleAPI.h`, the example and 7 DSP modules in `custom_dsp/`
+          files: dist/*
+          fail_on_unmatched_files: true
