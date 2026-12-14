@@ -295,6 +295,7 @@ target_sources(BespokeSynth PRIVATE
     Curve.h
     CurveLooper.cpp
     CurveLooper.h
+    CustomModuleAPI.h
     DataProvider.cpp
     DataProvider.h
     DCOffset.cpp
@@ -323,6 +324,8 @@ target_sources(BespokeSynth PRIVATE
     DrumPlayer.h
     DrumSynth.cpp
     DrumSynth.h
+    DynamicModule.cpp
+    DynamicModule.h
     EQEffect.cpp
     EQEffect.h
     EQModule.cpp
@@ -1030,6 +1033,10 @@ target_compile_definitions(BespokeSynth PRIVATE
 
     BESPOKE_PYTHON_SUPPORT=$<BOOL:${BESPOKE_ENABLE_PYTHON}>
     BESPOKE_PLUGIN_HOSTING_SUPPORT=$<BOOL:${BESPOKE_ENABLE_PLUGIN_HOSTING}>
+
+    BESPOKE_DYNAMIC_MODULE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    BESPOKE_DYNAMIC_MODULE_COMPILER="${CMAKE_CXX_COMPILER}"
+    BESPOKE_DYNAMIC_MODULE_CXX_STANDARD="${CMAKE_CXX_STANDARD}"
     )
 
 if (BESPOKE_IOS)
@@ -1124,6 +1131,12 @@ else ()
     # Finally provide install rules if folks want to install into CMAKE_INSTALL_PREFIX
     install(TARGETS BespokeSynth DESTINATION bin)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/resource DESTINATION share/BespokeSynth)
+    install(FILES ${CMAKE_SOURCE_DIR}/Source/CustomModuleAPI.h
+                  ${CMAKE_SOURCE_DIR}/Source/test_custom_dsp.cpp
+            DESTINATION share/BespokeSynth/dynamic_modules)
+    install(DIRECTORY ${CMAKE_SOURCE_DIR}/Source/custom_dsp
+            DESTINATION share/BespokeSynth/dynamic_modules
+            FILES_MATCHING PATTERN "*.cpp")
     install(FILES ${CMAKE_SOURCE_DIR}/scripts/installer_linux/BespokeSynth.desktop DESTINATION share/applications)
     install(FILES ${CMAKE_SOURCE_DIR}/scripts/installer_linux/com.bespokesynth.BespokeSynth.metainfo.xml DESTINATION share/metainfo)
     install(FILES ${CMAKE_SOURCE_DIR}/bespoke_icon.png DESTINATION share/icons/hicolor/512x512/apps)

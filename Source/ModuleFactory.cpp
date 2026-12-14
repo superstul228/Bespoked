@@ -296,6 +296,7 @@
 #include "CrossModulator.h"
 #include "PatternExplorer.h"
 #include "PulseDecider.h"
+#include "DynamicModule.h"
 
 #include <juce_core/juce_core.h>
 
@@ -546,6 +547,7 @@ ModuleFactory::ModuleFactory()
    REGISTER(CrossModulator, crossmodulator, kModuleCategory_Audio);
    REGISTER(PatternExplorer, patternexplorer, kModuleCategory_Instrument);
    REGISTER(PulseDecider, pulsedecider, kModuleCategory_Pulse);
+   REGISTER(DynamicModule, dynamicmodule, kModuleCategory_Audio);
 
    //REGISTER_EXPERIMENTAL(MidiPlayer, midiplayer, kModuleCategory_Instrument);
    REGISTER_HIDDEN(Autotalent, autotalent, kModuleCategory_Audio);
