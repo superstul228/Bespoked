@@ -1,4 +1,4 @@
-name: Fork Release
+name: Bespoked Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update (for example v1.0.0)"
+        description: "Release tag to create or update (for example v1.3.0-bespoked)"
         required: true
         type: string
 
@@ -21,17 +21,19 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: linux-x86_64
-            os: ubuntu-22.04
-            artifact: BespokeSynth-Linux-x86_64
-          - name: windows-x86_64
-            os: windows-2022
-            artifact: BespokeSynth-Windows-x86_64
+          - name: Linux x86_64
+            os: ubuntu-latest
+            artifact: Bespoked-Linux-x86_64
+            asset: Bespoked-Linux-x86_64.tar.gz
+          - name: Windows x86_64
+            os: windows-latest
+            artifact: Bespoked-Windows-x86_64
+            asset: Bespoked-Windows-x86_64.zip
 
     steps:
       - name: Checkout
@@ -49,11 +51,12 @@ jobs:
             libcurl4-openssl-dev \
             libfreetype6-dev \
             libgl1-mesa-dev \
+            libglu1-mesa-dev \
             libgtk-3-dev \
-            libjack-dev \
+            libjack-jackd2-dev \
             libusb-1.0-0-dev \
-            libwebkit2gtk-4.0-dev \
             libx11-dev \
+            libx11-xcb-dev \
             libxcomposite-dev \
             libxcursor-dev \
             libxext-dev \
@@ -100,29 +103,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          safe_tag="${RELEASE_TAG//\//-}"
-          mkdir -p dist/BespokeSynth/dynamic_modules
-          cp -a build/Source/BespokeSynth_artefacts/Release/. dist/BespokeSynth/
-          cp Source/CustomModuleAPI.h Source/test_custom_dsp.cpp dist/BespokeSynth/dynamic_modules/
-          cp -a Source/custom_dsp dist/BespokeSynth/dynamic_modules/
-          tar -C dist -czf "dist/BespokeSynth-${safe_tag}-linux-x86_64.tar.gz" BespokeSynth
+          mkdir -p dist/Bespoked/dynamic_modules
+          cp -a build/Source/BespokeSynth_artefacts/Release/. dist/Bespoked/
+          cp LICENSE README.md dist/Bespoked/
+          cp Source/CustomModuleAPI.h Source/test_custom_dsp.cpp dist/Bespoked/dynamic_modules/
+          cp -a Source/custom_dsp dist/Bespoked/dynamic_modules/
+          tar -C dist -czf dist/Bespoked-Linux-x86_64.tar.gz Bespoked
+          tar -tzf dist/Bespoked-Linux-x86_64.tar.gz | sed -n '1,40p'
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $safeTag = $env:RELEASE_TAG -replace '[\\/:*?"<>|]', '-'
-          New-Item -ItemType Directory -Force -Path dist/BespokeSynth/dynamic_modules | Out-Null
-          Copy-Item -Recurse -Force build/Source/BespokeSynth_artefacts/Release/* dist/BespokeSynth/
-          Copy-Item Source/CustomModuleAPI.h, Source/test_custom_dsp.cpp dist/BespokeSynth/dynamic_modules/
-          Copy-Item -Recurse -Force Source/custom_dsp dist/BespokeSynth/dynamic_modules/
-          Compress-Archive -Path dist/BespokeSynth -DestinationPath "dist/BespokeSynth-$safeTag-windows-x86_64.zip"
+          New-Item -ItemType Directory -Force -Path dist/Bespoked/dynamic_modules | Out-Null
+          Copy-Item -Recurse -Force build/Source/BespokeSynth_artefacts/Release/* dist/Bespoked/
+          Copy-Item LICENSE, README.md dist/Bespoked/
+          Copy-Item Source/CustomModuleAPI.h, Source/test_custom_dsp.cpp dist/Bespoked/dynamic_modules/
+          Copy-Item -Recurse -Force Source/custom_dsp dist/Bespoked/dynamic_modules/
+          Compress-Archive -Path dist/Bespoked -DestinationPath dist/Bespoked-Windows-x86_64.zip
+          Get-ChildItem dist -Recurse | Select-Object -First 40 FullName
 
-      - name: Upload build artifacts
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist/*
+          path: dist/${{ matrix.asset }}
           if-no-files-found: error
           retention-days: 7
 
@@ -145,18 +150,20 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
-          name: BespokeSynth Fork ${{ env.RELEASE_TAG }}
+          name: Bespoked ${{ env.RELEASE_TAG }}
           body: |
-            Автоматическая сборка форка BespokeSynth с DynamicModule.
+            Автоматическая сборка форка Bespoked (BespokeSynth + DynamicModule).
 
-            - Linux x86_64
-            - Windows x86_64
-            - `dynamic_modules/` содержит `CustomModuleAPI.h`, пример и 7 DSP-модулей в `custom_dsp/`
+            - `Bespoked-Linux-x86_64.tar.gz`
+            - `Bespoked-Windows-x86_64.zip`
+            - Внутри: бинарник, `resource/`, `dynamic_modules/CustomModuleAPI.h` и 7 DSP-модулей в `dynamic_modules/custom_dsp/`
 
-            Автоматическая сборка форка BespokeSynth with DynamicModule.
+            Automatic build of the Bespoked fork (BespokeSynth + DynamicModule).
 
-            - Linux x86_64
-            - Windows x86_64
-            - `dynamic_modules/` contains `CustomModuleAPI.h`, the example and 7 DSP modules in `custom_dsp/`
-          files: dist/*
+            - `Bespoked-Linux-x86_64.tar.gz`
+            - `Bespoked-Windows-x86_64.zip`
+            - Contents: the binary, `resource/`, `dynamic_modules/CustomModuleAPI.h` and 7 DSP modules in `dynamic_modules/custom_dsp/`
+          files: |
+            dist/Bespoked-Linux-x86_64.tar.gz
+            dist/Bespoked-Windows-x86_64.zip
           fail_on_unmatched_files: true

@@ -1,6 +1,6 @@
 [![Build Status](https://dev.azure.com/awwbees/BespokeSynth/_apis/build/status/BespokeSynth.BespokeSynth?branchName=main)](https://dev.azure.com/awwbees/BespokeSynth/_build/latest?definitionId=1&branchName=main)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](code_of_conduct.md)
-[![Fork release](https://img.shields.io/github/v/release/superstul228/BespokeSynth?label=fork%20release)](https://github.com/superstul228/BespokeSynth/releases)
+[![Fork release](https://img.shields.io/github/v/release/superstul228/Bespoked?label=fork%20release)](https://github.com/superstul228/Bespoked/releases)
 
 
 # BespokeSynth Fork: C++ DSP Modules On The Fly
@@ -60,7 +60,7 @@
 
 ## Быстрый старт: свой C++ DSP / Quick start: custom C++ DSP
 
-1. Соберите проект или скачайте архив из раздела [Releases](https://github.com/superstul228/BespokeSynth/releases).
+1. Соберите проект или скачайте архив из раздела [Releases](https://github.com/superstul228/Bespoked/releases).
    В релизном архиве `CustomModuleAPI.h`, пример и 7 пресетов лежат в `dynamic_modules/`.
 2. В Bespoke откройте quick spawn (двойной Shift или правый клик по пустому месту), найдите
    `dynamicmodule` и создайте модуль. Выберите готовый модуль в dropdown `preset` — он скомпилируется
@@ -158,11 +158,17 @@ The local PKGBUILD is in `packaging/`. It builds the current source tree and ins
 
 ## Releases / Релизы
 
-Тег вида `v1.0.0` запускает `.github/workflows/release-fork.yml`, который собирает архивы для Linux
-и Windows и публикует их в GitHub Release. Ручной запуск (`workflow_dispatch`) принимает имя тега.
+Тег вида `v1.3.0-bespoked` запускает `.github/workflows/release-fork.yml`, который собирает релизные
+архивы `Bespoked-Linux-x86_64.tar.gz` и `Bespoked-Windows-x86_64.zip` и прикрепляет их к GitHub
+Release. Ручной запуск (`workflow_dispatch`) принимает имя тега. В каждом архиве лежат бинарник,
+`resource/`, `dynamic_modules/CustomModuleAPI.h` и семь DSP-модулей
+`dynamic_modules/custom_dsp/*.cpp`.
 
-A `v1.0.0`-style tag triggers `.github/workflows/release-fork.yml`, which builds Linux and Windows
-archives and publishes them to a GitHub Release. Manual runs (`workflow_dispatch`) take a tag name.
+A `v1.3.0-bespoked`-style tag triggers `.github/workflows/release-fork.yml`, which builds
+`Bespoked-Linux-x86_64.tar.gz` and `Bespoked-Windows-x86_64.zip` and attaches them to the GitHub
+Release. Manual runs (`workflow_dispatch`) take a tag name. Each archive contains the binary,
+`resource/`, `dynamic_modules/CustomModuleAPI.h` and the seven DSP modules under
+`dynamic_modules/custom_dsp/*.cpp`.
 
 ---
 
